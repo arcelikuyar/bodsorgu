@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>BOD1 Stok Sorgu</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    h1 {
+      margin-bottom: 20px;
+    }
+    #searchBox {
+      margin: 10px 0;
+      padding: 6px;
+      width: 250px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 15px;
+    }
+    th, td {
+      border: 1px solid #999;
+      text-align: center;
+      padding: 4px;
+    }
+    th {
+      background-color: #f0f0f0;
+    }
+    .red {
+      color: red;
+      font-weight: bold;
+    }
+    /* Başlık renkleri */
+    .cayyolu { background-color: lightgreen; }
+    .bod { background-color: lightblue; }
+    .kurtulus { background-color: #ccffcc; }
+    .incek { background-color: yellow; }
+    .turkuaz { background-color: darkseagreen; }
+
+    /* S ve R sütunları sabit genişlik */
+    .sr-col {
+      width: 30px;
+    }
+
+    /* Ürün kısa kodu sütunu genişlik */
+    .shortcode-col {
+      width: 185px;
+    }
+  </style>
+</head>
+<body>
+  <h1>BOD1 Stok Sorgu</h1>
+
+  <input type="file" id="fileInput" accept=".xlsx">
+  <br>
+  <input type="text" id="searchBox" placeholder="Ürün kısa kodu ara (örn: 9100)">
+
+  <table id="dataTable">
+    <thead>
+      <tr>
+        <th rowspan="2"></th>
+        <th rowspan="2" class="shortcode-col">Ürün Kısa Kodu</th>
+        <th colspan="2" class="cayyolu">Çayyolu</th>
+        <th colspan="2" class="bod">BOD</th>
+        <th colspan="2" class="kurtulus">Kurtuluş</th>
+        <th colspan="2" class="incek">İncek</th>
+        <th colspan="2" class="turkuaz">Turkuaz</th>
+        <th rowspan="2">Toplam Satılabilir</th>
+      </tr>
+      <tr>
+        <th class="sr-col">S</th>
+        <th class="sr-col">R</th>
+        <th class="sr-col">S</th>
+        <th class="sr-col">R</th>
+        <th class="sr-col">S</th>
+        <th class="sr-col">R</th>
+        <th class="sr-col">S</th>
+        <th class="sr-col">R</th>
+        <th class="sr-col">S</th>
+        <th class="sr-col">R</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    let allData = [];
+
+    function renderTable(data) {
+      const tbody = document.querySelector("#dataTable tbody");
+      tbody.innerHTML = "";
+
+      data.forEach(row => {
+        const tr = document.createElement("tr");
+
+        // Boş sütun
+        tr.appendChild(document.createElement("td"));
+
+        // Ürün kısa kodu
+        const shortTd = document.createElement("td");
+        shortTd.textContent = row["Ürün Kısa Kodu"] || "";
+        shortTd.classList.add("shortcode-col");
+        tr.appendChild(shortTd);
+
+        // Merkezler
+        const centers = [
+          ["Çayyolu Satılabilir", "Çayyolu Rezerveli"],
+          ["Bod Satılabilir", "Bod Rezerveli"],
+          ["Kurtuluş Satılabilir", "Kurtuluş Rezerveli"],
+          ["İncek Satılabilir", "İncek Rezerveli"],
+          ["Turkuaz Satılabilir", "Turkuaz Rezerveli"]
+        ];
+
+        centers.forEach(([sKey, rKey]) => {
+          const sTd = document.createElement("td");
+          sTd.textContent = row[sKey] || "";
+          sTd.classList.add("sr-col");
+          tr.appendChild(sTd);
+
+          const rTd = document.createElement("td");
+          rTd.textContent = row[rKey] || "";
+          rTd.classList.add("sr-col");
+          if (rTd.textContent) rTd.classList.add("red");
+          tr.appendChild(rTd);
+        });
+
+        // Toplam Satılabilir
+        const totalTd = document.createElement("td");
+        totalTd.textContent = row["Toplam Satılabilir"] || "";
+        tr.appendChild(totalTd);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Dosya yükleme
+    document.getElementById("fileInput").addEventListener("change", function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const data = new Uint8Array(event.target.result);
+        const workbook = XLSX.read(data, { type: "array" });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        allData = XLSX.utils.sheet_to_json(worksheet);
+        renderTable(allData);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    // Arama
+    document.getElementById("searchBox").addEventListener("input", function() {
+      const query = this.value.toLowerCase();
+      const filtered = allData.filter(row =>
+        row["Ürün Kısa Kodu"] && row["Ürün Kısa Kodu"].toString().toLowerCase().includes(query)
+      );
+      renderTable(filtered);
+    });
+  </script>
+</body>
+</html>
